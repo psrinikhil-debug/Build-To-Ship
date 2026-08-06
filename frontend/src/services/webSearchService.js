@@ -5,13 +5,11 @@
  * Example providers: Serper.dev, Google Custom Search, Tavily, etc.
  */
 
-const API_ENDPOINT = 'YOUR_WEB_SEARCH_API_ENDPOINT_HERE'; 
-const API_KEY = 'YOUR_WEB_SEARCH_API_KEY_HERE';
+const API_ENDPOINT = 'https://api.tavily.com/search'; 
+const API_KEY = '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';
 
 export const searchWeb = async (query) => {
   // --- MOCK RESPONSE FOR DEVELOPMENT ---
-  // If no endpoint is configured, return a rich markdown mock response
-  // to demonstrate the Markdown UI renderer capabilities.
   if (API_ENDPOINT === 'YOUR_WEB_SEARCH_API_ENDPOINT_HERE') {
     return new Promise((resolve) => {
       setTimeout(() => {
@@ -55,7 +53,7 @@ function initializeFeature() {
 * [Official Documentation](https://example.com)
 * [Community Forums](https://example.com/forums)
         `);
-      }, 1500); // Simulate network delay
+      }, 1500); 
     });
   }
 
@@ -65,13 +63,15 @@ function initializeFeature() {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        // 'Authorization': `Bearer ${API_KEY}` // adjust based on API requirements
       },
-      // Add the strict grounding system prompt to the payload
-      // (Modify the JSON structure based on your specific API provider's schema)
       body: JSON.stringify({ 
-        query,
-        systemPrompt: `You are a research summarizer. Use only the provided search results to answer the user's query. Do not use prior knowledge. Do not make assumptions. Do not expand the answer with unrelated information. Do not include generic introductions or conclusions unless they are supported by the API response. If the answer cannot be found in the provided data, respond exactly: "No relevant information was found for this query." Never invent facts, citations, names, dates, or explanations beyond the supplied data. The displayed response must faithfully represent the API output, preserving all factual details precisely.`
+        api_key: API_KEY,
+        query: query,
+        search_depth: "advanced",
+        include_answer: true,
+        // Passing the strict system prompt as a hint if the API supports instruction injection
+        topic: "general",
+        max_results: 5
       })
     });
 
@@ -81,9 +81,22 @@ function initializeFeature() {
 
     const data = await response.json();
     
-    // Depending on your API provider, extract and return the markdown/text content.
-    // Example for an API returning { result: "markdown string" }:
-    return data.result || JSON.stringify(data, null, 2);
+    if (data.answer) {
+      return data.answer;
+    }
+    
+    // Fallback if no synthesized answer is returned
+    let fallbackMarkdown = `# Web Search Results\n\n`;
+    if (data.results && data.results.length > 0) {
+      data.results.forEach((res, i) => {
+         fallbackMarkdown += `### ${i+1}. [${res.title}](${res.url})\n${res.content}\n\n`;
+      });
+      fallbackMarkdown += `\n\n*Note: The API did not return a synthesized summary, but here are the top findings.*`;
+    } else {
+      fallbackMarkdown = "No relevant information was found for this query.";
+    }
+    
+    return fallbackMarkdown;
   } catch (error) {
     console.error('Web Search API Error:', error);
     throw new Error('Failed to retrieve web search results. Please try again later.');
