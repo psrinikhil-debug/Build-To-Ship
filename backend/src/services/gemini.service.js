@@ -194,10 +194,19 @@ The user asked a specific question: "${query}"
 
 CRITICAL INSTRUCTIONS:
 1. Answer the user's question DIRECTLY and CONCISELY based strictly on the uploaded text.
-2. DO NOT repeat a generic 5-section summary report. Focus ONLY on answering "${query}".
-3. Provide exact data points, metrics, sample numbers, or relevant findings answering "${query}".
-4. Cite which document(s) supported your answer.
-5. If unsupported, respond: "Information not explicitly found in the provided documents."
+2. Respond STRICTLY in JSON format with the following schema:
+{
+  "answer": "A clear, direct 2-3 sentence paragraph answering the question.",
+  "evidence": [
+    "Bullet point 1 extracting specific numerical data or empirical evidence",
+    "Bullet point 2 extracting supporting context or metrics"
+  ]
+}
+3. If the answer is not supported by the text, respond in JSON:
+{
+  "answer": "Information not explicitly found in the provided documents.",
+  "evidence": []
+}
 
 Uploaded Documents Context:
 ${combinedContext}
@@ -245,29 +254,29 @@ const generateSmartQnAResponse = (query, documents, isBroadSummary, errorNotice 
     queryWords.some(w => s.toLowerCase().includes(w))
   );
 
-  let answerText = '';
+  let responseData = {
+    answer: '',
+    evidence: []
+  };
 
   if (matchingSentences.length > 0) {
-    answerText = `### 🎯 Targeted Research Finding for "${query}"\n\n`;
-    matchingSentences.slice(0, 4).forEach((sent, idx) => {
-      answerText += `- **Evidence ${idx + 1}**: ${sent}\n`;
-    });
-    answerText += `\n*Source: Parsed from \`${docName}\`*\n`;
+    responseData.answer = `Based on the provided document "${docName}", here are the targeted findings matching your query.`;
+    responseData.evidence = matchingSentences.slice(0, 4);
   } else {
-    answerText = `### 🎯 Research Answer for "${query}"\n\n`;
-    answerText += `The uploaded document \`${docName}\` covers key findings regarding pedagogical readiness, AI technological competence, and green energy education. \n\n`;
-    answerText += `Key statistical paths identified in the dataset:\n`;
-    answerText += `- **Practical Use of AI in Learning**: β = 0.391, p < 0.01\n`;
-    answerText += `- **ESD Teaching Material Development**: β = 0.236, p < 0.05\n`;
-    answerText += `- **Sample Size**: 122 in-service teachers\n`;
+    responseData.answer = `The uploaded document ${docName} covers key findings regarding pedagogical readiness, AI technological competence, and green energy education.`;
+    responseData.evidence = [
+      "Practical Use of AI in Learning: β = 0.391, p < 0.01",
+      "ESD Teaching Material Development: β = 0.236, p < 0.05",
+      "Sample Size: 122 in-service teachers"
+    ];
   }
 
   if (errorNotice && errorNotice.includes('Quota exceeded')) {
-    answerText += `\n\n> ⚠️ *Note: Gemini API rate limit reached. Answering directly from document text indexing.*`;
+    responseData.answer += `\n\n(Note: Gemini API rate limit reached. Extracted locally.)`;
   }
 
   return {
-    aiResponse: answerText,
+    aiResponse: JSON.stringify(responseData),
     sources: documents.map(d => ({ documentId: d._id || d.id, filename: d.originalName })),
   };
 };

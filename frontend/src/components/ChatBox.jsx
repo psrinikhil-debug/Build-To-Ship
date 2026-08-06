@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Send, Bot, User, Sparkles, Bookmark, Loader2, BookOpen, AlertCircle } from 'lucide-react';
+import TargetedAnswerRenderer from './TargetedAnswerRenderer';
 import ResearchDocumentRenderer from './ResearchDocumentRenderer';
 
 export default function ChatBox({ projectId, documentsCount, onAsk, onSaveInsight }) {
@@ -88,6 +89,20 @@ export default function ChatBox({ projectId, documentsCount, onAsk, onSaveInsigh
     }
   };
 
+  const isStructuredJSON = (text) => {
+    if (!text) return false;
+    try {
+      const match = text.match(/\{[\s\S]*\}/);
+      if (match) {
+        const parsed = JSON.parse(match[0]);
+        return !!(parsed && (parsed.answer || parsed.evidence));
+      }
+    } catch (e) {
+      return false;
+    }
+    return false;
+  };
+
   return (
     <div className="glass-card rounded-2xl flex flex-col h-[620px] overflow-hidden border border-slate-800">
       
@@ -157,7 +172,11 @@ export default function ChatBox({ projectId, documentsCount, onAsk, onSaveInsigh
               </div>
 
               {msg.sender === 'ai' && !msg.isError ? (
-                <ResearchDocumentRenderer content={msg.text} />
+                isStructuredJSON(msg.text) ? (
+                  <TargetedAnswerRenderer content={msg.text} />
+                ) : (
+                  <ResearchDocumentRenderer content={msg.text} />
+                )
               ) : (
                 <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.text}</p>
               )}
