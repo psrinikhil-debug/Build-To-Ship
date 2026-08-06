@@ -1,5 +1,6 @@
 import React from 'react';
 import { Bookmark, Trash2, Calendar, FileText } from 'lucide-react';
+import ResearchDocumentRenderer from './ResearchDocumentRenderer';
 
 export default function InsightCard({ insight, onDelete }) {
   const formatDate = (dateStr) => {
@@ -39,10 +40,7 @@ export default function InsightCard({ insight, onDelete }) {
       </div>
 
       <div className="bg-slate-900/60 p-3 rounded-lg border border-slate-800/80">
-        <p className="text-xs font-semibold text-slate-400 mb-1">AI Synthesis Response:</p>
-        <p className="text-xs text-slate-300 leading-relaxed whitespace-pre-wrap">
-          {insight.aiResponse}
-        </p>
+        <ResearchDocumentRenderer content={insight.aiResponse} />
       </div>
 
       {insight.sources && insight.sources.length > 0 && (

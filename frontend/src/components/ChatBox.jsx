@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Send, Bot, User, Sparkles, Bookmark, Loader2, BookOpen, AlertCircle } from 'lucide-react';
+import ResearchDocumentRenderer from './ResearchDocumentRenderer';
 
 export default function ChatBox({ projectId, documentsCount, onAsk, onSaveInsight }) {
   const [messages, setMessages] = useState([
@@ -155,7 +156,11 @@ export default function ChatBox({ projectId, documentsCount, onAsk, onSaveInsigh
                 )}
               </div>
 
-              <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.text}</p>
+              {msg.sender === 'ai' && !msg.isError ? (
+                <ResearchDocumentRenderer content={msg.text} />
+              ) : (
+                <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.text}</p>
+              )}
 
               {/* Document Sources / Citations */}
               {msg.sources && msg.sources.length > 0 && (
