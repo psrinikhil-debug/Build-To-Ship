@@ -25,7 +25,7 @@ export default function ResearchDocumentRenderer({ content }) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'Research_Synthesis_Report.md';
+    a.download = 'Academic_Research_Report.md';
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -74,13 +74,28 @@ export default function ResearchDocumentRenderer({ content }) {
 
           const bodyText = cleanText(trimmed.replace(/^#+.*?\n/, ''));
 
-          // Abstract Section
-          if (trimmed.includes('1.') || trimmed.toLowerCase().includes('abstract') || trimmed.toLowerCase().includes('executive')) {
+          // Title Page
+          if (trimmed.includes('1.') || trimmed.toLowerCase().includes('title')) {
             return (
-              <div key={idx} className="glass-card rounded-xl p-4 border border-indigo-500/20 bg-gradient-to-r from-indigo-950/40 via-slate-900/60 to-purple-950/40">
+              <div key={idx} className="glass-card rounded-xl p-4 border border-indigo-500/20 bg-gradient-to-r from-slate-900 via-indigo-950/40 to-slate-900">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-400 flex items-center gap-2 mb-2">
-                  <Sparkles className="w-4 h-4 text-indigo-400" />
-                  Executive Abstract & Study Scope
+                  <BookOpen className="w-4 h-4 text-indigo-400" />
+                  Title Page
+                </h4>
+                <div className="text-xs text-slate-200 leading-relaxed whitespace-pre-line font-medium">
+                  {bodyText}
+                </div>
+              </div>
+            );
+          }
+
+          // Abstract Section
+          if (trimmed.includes('2.') || trimmed.toLowerCase().includes('abstract')) {
+            return (
+              <div key={idx} className="glass-card rounded-xl p-4 border border-purple-500/20 bg-gradient-to-r from-purple-950/40 via-slate-900/60 to-purple-950/20">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-purple-400 flex items-center gap-2 mb-2">
+                  <Sparkles className="w-4 h-4 text-purple-400" />
+                  Abstract
                 </h4>
                 <div className="text-xs text-slate-200 leading-relaxed whitespace-pre-line">
                   {bodyText}
@@ -89,13 +104,13 @@ export default function ResearchDocumentRenderer({ content }) {
             );
           }
 
-          // Methodology Section
-          if (trimmed.includes('2.') || trimmed.toLowerCase().includes('methodology') || trimmed.toLowerCase().includes('framework')) {
+          // Introduction
+          if (trimmed.includes('3.') || trimmed.toLowerCase().includes('introduction')) {
             return (
               <div key={idx} className="glass-card rounded-xl p-4 border border-slate-800 bg-slate-900/60">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-purple-400 flex items-center gap-2 mb-2">
-                  <Microscope className="w-4 h-4 text-purple-400" />
-                  Research Methodology & Analytical Framework
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2 mb-2">
+                  <FileText className="w-4 h-4 text-slate-400" />
+                  Introduction
                 </h4>
                 <div className="text-xs text-slate-300 leading-relaxed whitespace-pre-line">
                   {bodyText}
@@ -104,14 +119,29 @@ export default function ResearchDocumentRenderer({ content }) {
             );
           }
 
-          // Empirical Evidence Section
-          if (trimmed.includes('3.') || trimmed.toLowerCase().includes('data points') || trimmed.toLowerCase().includes('results') || trimmed.toLowerCase().includes('empirical')) {
+          // Methodology Section
+          if (trimmed.includes('4.') || trimmed.toLowerCase().includes('methodology')) {
+            return (
+              <div key={idx} className="glass-card rounded-xl p-4 border border-sky-500/20 bg-slate-900/60">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-sky-400 flex items-center gap-2 mb-2">
+                  <Microscope className="w-4 h-4 text-sky-400" />
+                  Methodology
+                </h4>
+                <div className="text-xs text-slate-300 leading-relaxed whitespace-pre-line">
+                  {bodyText}
+                </div>
+              </div>
+            );
+          }
+
+          // Results Section
+          if (trimmed.includes('5.') || trimmed.toLowerCase().includes('results')) {
             const lines = bodyText.split('\n').filter(l => l.trim().length > 0);
             return (
               <div key={idx} className="glass-card rounded-xl p-4 border border-emerald-500/20 bg-slate-900/60">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-2 mb-3">
                   <Binary className="w-4 h-4 text-emerald-400" />
-                  Quantitative Data Points & Empirical Evidence
+                  Results
                 </h4>
                 <div className="space-y-2">
                   {lines.map((line, lIdx) => (
@@ -125,13 +155,13 @@ export default function ResearchDocumentRenderer({ content }) {
             );
           }
 
-          // Deep Literature Analysis Section
-          if (trimmed.includes('4.') || trimmed.toLowerCase().includes('analysis') || trimmed.toLowerCase().includes('synthesis')) {
+          // Discussion Section
+          if (trimmed.includes('6.') || trimmed.toLowerCase().includes('discussion')) {
             return (
-              <div key={idx} className="glass-card rounded-xl p-4 border border-slate-800 bg-slate-900/60">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-300 flex items-center gap-2 mb-2">
-                  <BookOpen className="w-4 h-4 text-indigo-400" />
-                  Deep Literature Analysis & Technical Insights
+              <div key={idx} className="glass-card rounded-xl p-4 border border-orange-500/20 bg-slate-900/60">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-orange-400 flex items-center gap-2 mb-2">
+                  <Sparkles className="w-4 h-4 text-orange-400" />
+                  Discussion
                 </h4>
                 <div className="text-xs text-slate-300 leading-relaxed whitespace-pre-line">
                   {bodyText}
@@ -140,7 +170,22 @@ export default function ResearchDocumentRenderer({ content }) {
             );
           }
 
-          // General Section / Citations
+          // References Section
+          if (trimmed.includes('7.') || trimmed.toLowerCase().includes('reference')) {
+            return (
+              <div key={idx} className="glass-card rounded-xl p-4 border border-slate-800 bg-slate-900/40">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2 mb-2">
+                  <BookOpen className="w-4 h-4 text-slate-400" />
+                  References
+                </h4>
+                <div className="text-[11px] font-mono text-slate-400 leading-relaxed whitespace-pre-line">
+                  {bodyText}
+                </div>
+              </div>
+            );
+          }
+
+          // General Section Fallback
           return (
             <div key={idx} className="text-xs text-slate-300 leading-relaxed whitespace-pre-line pt-1">
               {cleanText(trimmed)}

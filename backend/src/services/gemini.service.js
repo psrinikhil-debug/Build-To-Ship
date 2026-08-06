@@ -174,14 +174,16 @@ const answerQuestion = async (query, rawDocuments) => {
       if (isBroadSummary) {
         prompt = `
 You are InsightAI. The user requested an overall summary report.
-Provide a 5-section Research Synthesis Report based STRICTLY on the document context below:
+Provide a 7-section Academic Research Report based STRICTLY on the document context below:
 
-# 📄 Research Synthesis Report
-### 1. 📌 Executive Abstract & Study Scope
-### 2. 🔬 Research Methodology & Framework
-### 3. 📊 Quantitative Data Points & Key Results
-### 4. 💡 Literature Analysis & Technical Insights
-### 5. 📑 Source Citations
+# 📄 Research Document
+### 1. Title Page
+### 2. Abstract
+### 3. Introduction
+### 4. Methodology
+### 5. Results
+### 6. Discussion
+### 7. References
 
 Context:
 ${combinedContext}
@@ -310,34 +312,41 @@ const generateLocalResearchReport = (query, documents, errorNotice = null) => {
 
   let report = `# 📄 Research Synthesis Document: ${docName}\n\n`;
 
-  report += `### 1. 📌 Executive Abstract & Study Scope\n`;
-  report += `${abstractText}\n\n`;
+  report += `### 1. Title Page\n`;
+  report += `- **Title**: Analyzed Research Data from \`${docName}\`\n`;
+  report += `- **Authors**: ${authors && authors.length ? authors.join(', ') : 'Unknown Authors'}\n\n`;
 
-  report += `### 2. 🔬 Research Methodology & Analytical Framework\n`;
+  report += `### 2. Abstract\n`;
+  report += `${abstractText}\n\n`;
+  
+  report += `### 3. Introduction\n`;
+  report += `This research context is based on an initial analysis of the provided text, outlining core themes and problems investigated.\n\n`;
+
+  report += `### 4. Methodology\n`;
   if (methodLines.length > 0) {
     methodLines.forEach(line => {
-      report += `- **Analytical Design**: ${line}\n`;
+      report += `- **Study Design**: ${line}\n`;
     });
   } else {
     report += `Qualitative and quantitative thematic text analysis of research dataset parsed from \`${docName}\` (${text.length} characters analyzed).\n`;
   }
   report += `\n`;
 
-  report += `### 3. 📊 Quantitative Data Points, Empirical Evidence & Key Results\n`;
+  report += `### 5. Results\n`;
   if (evidenceLines.length > 0) {
     evidenceLines.forEach(line => {
-      report += `- **Key Empirical Result**: ${line}\n`;
+      report += `- **Outcome**: ${line}\n`;
     });
   } else {
     report += `- Extracted text metrics across ${paragraphs.length} core sections of ${docName}.\n`;
   }
   report += `\n`;
 
-  report += `### 4. 💡 Deep Literature Analysis & Synthesis\n`;
-  report += `${paragraphs.slice(1, 4).join('\n\n') || 'Comprehensive evaluation of primary document themes.'}\n\n`;
+  report += `### 6. Discussion\n`;
+  report += `${paragraphs.slice(1, 4).join('\n\n') || 'Comprehensive evaluation of primary document themes and limitations.'}\n\n`;
 
-  report += `### 5. 📑 Source References & Citations\n`;
-  report += `- Primary Reference: \`${docName}\` (${(text.length / 1024).toFixed(1)} KB parsed)\n`;
+  report += `### 7. References\n`;
+  report += `- Primary Source: \`${docName}\` (${(text.length / 1024).toFixed(1)} KB parsed)\n`;
 
   return {
     aiResponse: report,
