@@ -19,6 +19,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import ResearchDocumentRenderer from '../components/ResearchDocumentRenderer';
+import ExecutiveSummaryDashboard from '../components/ExecutiveSummaryDashboard';
 
 export default function ProjectDetailPage() {
   const { id: projectId } = useParams();
@@ -340,40 +341,8 @@ export default function ProjectDetailPage() {
         onClose={() => setIsSummaryModalOpen(false)}
         title={`Executive AI Summary — ${selectedDocSummary?.originalName}`}
       >
-        {selectedDocSummary?.summary ? (
-          <div className="space-y-4 text-slate-200">
-            <div>
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-indigo-400 mb-1">
-                Executive Overview
-              </h4>
-              <div className="text-sm leading-relaxed bg-slate-900/80 p-3 rounded-xl border border-slate-800">
-                <ResearchDocumentRenderer content={selectedDocSummary.summary.executiveSummary} />
-              </div>
-            </div>
-
-            <div>
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-indigo-400 mb-2">
-                3 Key Statistical & Empirical Takeaways
-              </h4>
-              <ul className="space-y-2">
-                {selectedDocSummary.summary.bullets?.map((bullet, idx) => (
-                  <li key={idx} className="flex items-start space-x-2 text-xs bg-slate-900/50 p-2.5 rounded-lg border border-slate-800">
-                    <Sparkles className="w-4 h-4 text-indigo-400 flex-shrink-0 mt-0.5" />
-                    <span>{bullet}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-indigo-400 mb-1">
-                Methodology & Dataset Design
-              </h4>
-              <p className="text-xs text-slate-300 bg-slate-900/80 p-3 rounded-xl border border-slate-800">
-                {selectedDocSummary.summary.methodology}
-              </p>
-            </div>
-          </div>
+        {selectedDocSummary ? (
+          <ExecutiveSummaryDashboard document={selectedDocSummary} />
         ) : (
           <p className="text-sm text-slate-400">No summary content available.</p>
         )}
