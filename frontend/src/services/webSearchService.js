@@ -65,13 +65,13 @@ function initializeFeature() {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        // 'Authorization': \`Bearer \${API_KEY}\` // adjust based on API requirements
+        // 'Authorization': `Bearer ${API_KEY}` // adjust based on API requirements
       },
       body: JSON.stringify({ query })
     });
 
     if (!response.ok) {
-      throw new Error(\`Search API failed with status: \${response.status}\`);
+      throw new Error(`Search API failed with status: ${response.status}`);
     }
 
     const data = await response.json();
