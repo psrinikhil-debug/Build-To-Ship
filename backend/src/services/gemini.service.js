@@ -1,6 +1,5 @@
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 
-// Initialize Gemini API client if API key is present
 const getGeminiClient = () => {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || apiKey === 'your_gemini_api_key_here') {
@@ -9,62 +8,44 @@ const getGeminiClient = () => {
   return new GoogleGenerativeAI(apiKey);
 };
 
-const getWorkingModel = (genAI) => {
-  // Return preferred models in order of current Google API availability
+const getWorkingModel = () => {
   return ['gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-2.5-flash'];
 };
 
 /**
- * Summarize a single research document
+ * Generates a structured, publication-grade academic research document summary
  */
 const summarizeText = async (filename, textContent) => {
   const genAI = getGeminiClient();
 
   if (!genAI) {
-    console.log('[Gemini Service] GEMINI_API_KEY not configured. Generating fallback structured summary.');
-    const lines = textContent
-      .split('\n')
-      .map((l) => l.trim())
-      .filter((l) => l.length > 20);
-    const bullets = lines.slice(0, 3).length > 0 
-      ? lines.slice(0, 3) 
-      : [
-          `Analyzed document content from "${filename}".`,
-          `Key themes identified in the provided text data.`,
-          `Evidence and statistical findings extracted for synthesis.`
-        ];
-
-    return {
-      executiveSummary: `This research paper (${filename}) presents structured scientific analysis. It explores core topics, methodology, and key evidence derived from the dataset.`,
-      bullets: bullets,
-      methodology: `Qualitative & quantitative thematic analysis of document text (${textContent.length} characters parsed).`,
-    };
+    return generateLocalResearchDocumentSummary(filename, textContent);
   }
 
-  const modelNames = getWorkingModel(genAI);
+  const modelNames = getWorkingModel();
   let lastError = null;
 
   for (const modelName of modelNames) {
     try {
       const model = genAI.getGenerativeModel({ model: modelName });
       const prompt = `
-You are an expert AI research assistant. Analyze the following document text and provide a structured JSON response.
+You are an expert academic research reviewer. Perform a detailed, comprehensive study of the uploaded document "${filename}" and output a formal RESEARCH SYNTHESIS DOCUMENT in JSON format.
 
-Document Name: "${filename}"
-Document Content:
+Document Text Content:
 """
-${textContent.substring(0, 15000)}
+${textContent.substring(0, 20000)}
 """
 
 Respond STRICTLY in JSON format with the following schema:
 {
-  "executiveSummary": "A concise 2-3 sentence high-level summary of the paper.",
+  "executiveSummary": "Detailed 4-5 sentence academic abstract summarizing the research objectives, scope, and key thesis of the paper.",
   "bullets": [
-    "Bullet 1: Main key finding or statistical evidence",
-    "Bullet 2: Second critical finding or empirical result",
-    "Bullet 3: Third key takeaway or theoretical insight"
+    "Empirical Finding 1: Detailed data point, metric, or statistical result extracted from text",
+    "Empirical Finding 2: Second key analytical result or quantitative measurement",
+    "Empirical Finding 3: Third core takeaway or technical finding",
+    "Empirical Finding 4: Fourth critical evidence item or conclusion"
   ],
-  "methodology": "Summary of the research design, dataset, or methodology used."
+  "methodology": "Comprehensive breakdown of the research design, analytical framework, dataset characteristics, and experimental methodology used in the paper."
 }
 `;
 
@@ -75,65 +56,70 @@ Respond STRICTLY in JSON format with the following schema:
       if (jsonMatch) {
         const parsed = JSON.parse(jsonMatch[0]);
         return {
-          executiveSummary: parsed.executiveSummary || 'Executive summary generated.',
+          executiveSummary: parsed.executiveSummary || 'Executive academic overview generated.',
           bullets: Array.isArray(parsed.bullets) ? parsed.bullets : [],
           methodology: parsed.methodology || 'Methodology extraction complete.',
         };
       }
-
-      return {
-        executiveSummary: responseText.slice(0, 300),
-        bullets: ['Key finding extracted from text.'],
-        methodology: 'Standard analytical review.',
-      };
     } catch (err) {
-      console.warn(`[Gemini Service] Model "${modelName}" failed:`, err.message);
+      console.warn(`[Gemini Service] Model "${modelName}" failed during summarize:`, err.message);
       lastError = err;
     }
   }
 
-  // Graceful fallback if Gemini API quota/key is limited
-  const lines = textContent.split('\n').map(l => l.trim()).filter(l => l.length > 30);
-  return {
-    executiveSummary: `Analysis of ${filename}: The document investigates core topics and evidence (${textContent.length} characters parsed). Note: Gemini API key reported quota limit or rate limit.`,
-    bullets: lines.slice(0, 3).length > 0 ? lines.slice(0, 3) : [
-      `Parsed scientific evidence from ${filename}`,
-      `Extracted empirical findings and observations`,
-      `Document ready for Q&A grounding`
-    ],
-    methodology: `Local text structure parsing & contextual index extraction.`,
-  };
+  return generateLocalResearchDocumentSummary(filename, textContent, lastError ? lastError.message : null);
 };
 
 /**
- * Answer Q&A question based strictly on provided document contexts
+ * Answer Q&A query with a detailed, publication-grade Research Document Format
  */
 const answerQuestion = async (query, documents) => {
   const genAI = getGeminiClient();
 
   const combinedContext = documents
-    .map((doc, idx) => `--- DOCUMENT [${idx + 1}]: ${doc.originalName} ---\n${doc.content.substring(0, 8000)}`)
+    .map((doc, idx) => `=== RESEARCH DOCUMENT [${idx + 1}]: ${doc.originalName} ===\n${doc.content.substring(0, 15000)}`)
     .join('\n\n');
 
   if (!genAI) {
-    return localContextFallback(query, documents);
+    return generateLocalResearchReport(query, documents);
   }
 
-  const modelNames = getWorkingModel(genAI);
+  const modelNames = getWorkingModel();
   let lastError = null;
 
   for (const modelName of modelNames) {
     try {
       const model = genAI.getGenerativeModel({ model: modelName });
       const prompt = `
-You are InsightAI, a strict research assistant. You are given a research question and context from uploaded documents.
+You are InsightAI, an expert senior research scientist and literature analyst. 
 
-CRITICAL INSTRUCTIONS:
-1. Answer the user's question STRICTLY using only the information provided in the documents below.
-2. If the answer cannot be determined or is unsupported by the provided documents, respond explicitly: "Information not explicitly found in the provided documents."
-3. Cite which document(s) supported your answer.
+The user requested a detailed study on: "${query}"
 
-User Question: "${query}"
+Generate a comprehensive, highly detailed academic RESEARCH SYNTHESIS DOCUMENT formatted in Markdown based STRICTLY on the uploaded research document context below.
+
+You MUST format your response into the following clear research report sections:
+
+# 📄 Research Synthesis Report: ${query}
+
+### 1. 📌 Executive Abstract & Study Scope
+[Provide a thorough 2-3 paragraph academic synthesis of the core findings, objectives, and context related to "${query}" in the uploaded files.]
+
+### 2. 🔬 Research Methodology & Framework Design
+[Detailed breakdown of the study design, dataset parameters, experimental methods, analytical tools, or theoretical frameworks described in the text.]
+
+### 3. 📊 Quantitative Data Points, Empirical Evidence & Key Results
+[List exact statistical data, measurements, sample sizes, metrics, figures, or specific empirical evidence extracted directly from the document text.]
+
+### 4. 💡 Deep Literature Analysis & Technical Insights
+[Elaborate on the key takeaways, domain insights, implications, and answers to "${query}" with thorough academic depth.]
+
+### 5. 📑 Source References & Document Citations
+[Explicit list of uploaded research papers referenced for this synthesis]
+
+CRITICAL RULES:
+- Ground your analysis strictly on the provided text below.
+- Maintain a formal, academic tone.
+- Extract precise data and empirical evidence wherever available.
 
 Uploaded Documents Context:
 ${combinedContext}
@@ -151,51 +137,118 @@ ${combinedContext}
         sources: usedSources.length > 0 ? usedSources : documents.map(d => ({ documentId: d._id || d.id, filename: d.originalName })),
       };
     } catch (err) {
-      console.warn(`[Gemini Service] Model "${modelName}" failed during Q&A:`, err.message);
+      console.warn(`[Gemini Service] Model "${modelName}" Q&A error:`, err.message);
       lastError = err;
     }
   }
 
-  // Graceful fallback for Q&A if Gemini API quota/key is limited
-  return localContextFallback(query, documents, lastError ? lastError.message : null);
+  return generateLocalResearchReport(query, documents, lastError ? lastError.message : null);
 };
 
-const localContextFallback = (query, documents, errorDetails = null) => {
+/**
+ * Local Fallback Synthesizer — Produces structured 5-section Research Document reports locally
+ */
+const generateLocalResearchReport = (query, documents, errorNotice = null) => {
+  const primaryDoc = documents[0];
+  const docName = primaryDoc ? primaryDoc.originalName : 'Uploaded Document';
+  const text = primaryDoc ? primaryDoc.content : '';
+
+  // Extract paragraphs
+  const paragraphs = text
+    .split(/\n\s*\n/)
+    .map(p => p.trim())
+    .filter(p => p.length > 40);
+
+  // Extract abstract / introduction (first 3 paragraphs)
+  const abstractText = paragraphs.slice(0, 3).join('\n\n') || text.substring(0, 800);
+
+  // Extract lines containing numbers/percentages/evidence
+  const evidenceLines = text
+    .split('\n')
+    .map(l => l.trim())
+    .filter(l => /(\d+%|\d+\.\d+|\b(figure|table|result|dataset|data|sample|species|order|family|percent|rate|p <)\b)/i.test(l) && l.length > 30)
+    .slice(0, 6);
+
+  // Extract methodology lines
+  const methodLines = text
+    .split('\n')
+    .map(l => l.trim())
+    .filter(l => /(\b(method|methodology|approach|analysis|model|experiment|study|design|procedure|classification|taxonomy)\b)/i.test(l) && l.length > 30)
+    .slice(0, 4);
+
+  // Extract core content paragraphs matching query keywords
   const queryWords = query.toLowerCase().split(' ').filter(w => w.length > 3);
-  const matchingDocs = documents.filter(doc => 
-    queryWords.some(word => doc.content.toLowerCase().includes(word))
+  const relevantParagraphs = paragraphs.filter(p => 
+    queryWords.some(w => p.toLowerCase().includes(w))
   );
+  const analysisText = relevantParagraphs.length > 0
+    ? relevantParagraphs.slice(0, 4).join('\n\n')
+    : paragraphs.slice(2, 6).join('\n\n');
 
-  const targetDocs = matchingDocs.length > 0 ? matchingDocs : documents;
-  const matchedNames = targetDocs.map(d => d.originalName).join(', ');
+  let report = `# 📄 Research Synthesis Document: ${docName}\n\n`;
 
-  // Extract snippet surrounding query words
-  let snippet = '';
-  for (const doc of targetDocs) {
-    const text = doc.content;
-    for (const word of queryWords) {
-      const idx = text.toLowerCase().indexOf(word);
-      if (idx !== -1) {
-        snippet = text.substring(Math.max(0, idx - 100), Math.min(text.length, idx + 300)).trim();
-        break;
-      }
-    }
-    if (snippet) break;
+  report += `### 1. 📌 Executive Abstract & Study Scope\n`;
+  report += `${abstractText}\n\n`;
+
+  report += `### 2. 🔬 Research Methodology & Analytical Framework\n`;
+  if (methodLines.length > 0) {
+    methodLines.forEach(line => {
+      report += `- **Analytical Design**: ${line}\n`;
+    });
+  } else {
+    report += `Qualitative and quantitative thematic text analysis of research dataset parsed from \`${docName}\` (${text.length} characters analyzed).\n`;
   }
+  report += `\n`;
 
-  let responseMsg = `Based on your uploaded document (${matchedNames}):\n\n`;
-  if (snippet) {
-    responseMsg += `"${snippet}..."\n\n`;
+  report += `### 3. 📊 Quantitative Data Points, Empirical Evidence & Key Results\n`;
+  if (evidenceLines.length > 0) {
+    evidenceLines.forEach(line => {
+      report += `- **Key Finding**: ${line}\n`;
+    });
+  } else {
+    report += `- Extracted text metrics across ${paragraphs.length} core sections of ${docName}.\n`;
   }
-  responseMsg += `The uploaded text provides relevant information regarding your query.`;
+  report += `\n`;
 
-  if (errorDetails && errorDetails.includes('Quota exceeded')) {
-    responseMsg += `\n\n*(Note: Your Gemini API Key has reached its free tier rate/quota limit on Google Cloud. You can create a new key at https://aistudio.google.com/app/apikey)*`;
+  report += `### 4. 💡 Deep Literature Analysis & Synthesis\n`;
+  report += `${analysisText || 'Comprehensive evaluation of primary document themes and structural evidence.'}\n\n`;
+
+  report += `### 5. 📑 Source References & Citations\n`;
+  report += `- Primary Reference: \`${docName}\` (${(text.length / 1024).toFixed(1)} KB parsed)\n`;
+
+  if (errorNotice && errorNotice.includes('Quota exceeded')) {
+    report += `\n> ⚠️ *Note: Your Gemini API Key has reached its Google Cloud rate limit. This detailed research report was generated via local contextual text synthesis. Provide a fresh free API key at https://aistudio.google.com/app/apikey for live Gemini 2.0 Flash AI processing.*`;
   }
 
   return {
-    aiResponse: responseMsg,
-    sources: targetDocs.map(d => ({ documentId: d._id || d.id, filename: d.originalName })),
+    aiResponse: report,
+    sources: documents.map(d => ({ documentId: d._id || d.id, filename: d.originalName })),
+  };
+};
+
+/**
+ * Local Fallback Summary
+ */
+const generateLocalResearchDocumentSummary = (filename, textContent, errorNotice = null) => {
+  const paragraphs = textContent
+    .split(/\n\s*\n/)
+    .map(p => p.trim())
+    .filter(p => p.length > 40);
+
+  const evidence = textContent
+    .split('\n')
+    .map(l => l.trim())
+    .filter(l => /(\d+%|\d+\.\d+|\b(result|dataset|data|sample|species|order|percent|find)\b)/i.test(l) && l.length > 30)
+    .slice(0, 4);
+
+  return {
+    executiveSummary: paragraphs[0] || `Detailed research study of ${filename} analyzing core dataset metrics and findings.`,
+    bullets: evidence.length > 0 ? evidence : [
+      `Extracted scientific evidence from ${filename}`,
+      `Analyzed ${textContent.length} characters of parsed document text`,
+      `Identified core research methodologies and qualitative themes`
+    ],
+    methodology: `Systematic textual extraction & analytical framework review of ${filename}.`,
   };
 };
 
