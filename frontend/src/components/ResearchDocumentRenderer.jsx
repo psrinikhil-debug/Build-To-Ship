@@ -1,6 +1,16 @@
 import React, { useState } from 'react';
 import { FileText, Sparkles, Binary, BookOpen, Microscope, Copy, Check, Download } from 'lucide-react';
 
+const cleanText = (str) => {
+  if (!str) return '';
+  return str
+    .replace(/(\w+)-\s*\n\s*(\w+)/g, '$1$2')
+    .replace(/([^\n])\n([^\n])/g, '$1 $2')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+};
+
 export default function ResearchDocumentRenderer({ content }) {
   const [copied, setCopied] = useState(false);
 
@@ -21,11 +31,11 @@ export default function ResearchDocumentRenderer({ content }) {
   };
 
   // Function to format sections dynamically into styled cards
-  const renderFormattedContent = (text) => {
-    if (!text) return null;
+  const renderFormattedContent = (rawText) => {
+    if (!rawText) return null;
 
     // Split text into section blocks by Markdown H1/H2/H3 headers
-    const rawSections = text.split(/(?=\n?###?\s+|\n?#\s+)/);
+    const rawSections = rawText.split(/(?=\n?###?\s+|\n?#\s+)/);
 
     return (
       <div className="space-y-4 font-sans text-slate-200">
@@ -62,6 +72,8 @@ export default function ResearchDocumentRenderer({ content }) {
           const trimmed = sec.trim();
           if (!trimmed) return null;
 
+          const bodyText = cleanText(trimmed.replace(/^#+.*?\n/, ''));
+
           // Abstract Section
           if (trimmed.includes('1.') || trimmed.toLowerCase().includes('abstract') || trimmed.toLowerCase().includes('executive')) {
             return (
@@ -70,8 +82,8 @@ export default function ResearchDocumentRenderer({ content }) {
                   <Sparkles className="w-4 h-4 text-indigo-400" />
                   Executive Abstract & Study Scope
                 </h4>
-                <div className="text-xs text-slate-200 leading-relaxed whitespace-pre-wrap">
-                  {trimmed.replace(/^#+.*?\n/, '').trim()}
+                <div className="text-xs text-slate-200 leading-relaxed whitespace-pre-line">
+                  {bodyText}
                 </div>
               </div>
             );
@@ -85,8 +97,8 @@ export default function ResearchDocumentRenderer({ content }) {
                   <Microscope className="w-4 h-4 text-purple-400" />
                   Research Methodology & Analytical Framework
                 </h4>
-                <div className="text-xs text-slate-300 leading-relaxed whitespace-pre-wrap">
-                  {trimmed.replace(/^#+.*?\n/, '').trim()}
+                <div className="text-xs text-slate-300 leading-relaxed whitespace-pre-line">
+                  {bodyText}
                 </div>
               </div>
             );
@@ -94,7 +106,7 @@ export default function ResearchDocumentRenderer({ content }) {
 
           // Empirical Evidence Section
           if (trimmed.includes('3.') || trimmed.toLowerCase().includes('data points') || trimmed.toLowerCase().includes('results') || trimmed.toLowerCase().includes('empirical')) {
-            const lines = trimmed.replace(/^#+.*?\n/, '').split('\n').filter(l => l.trim().length > 0);
+            const lines = bodyText.split('\n').filter(l => l.trim().length > 0);
             return (
               <div key={idx} className="glass-card rounded-xl p-4 border border-emerald-500/20 bg-slate-900/60">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-2 mb-3">
@@ -121,8 +133,8 @@ export default function ResearchDocumentRenderer({ content }) {
                   <BookOpen className="w-4 h-4 text-indigo-400" />
                   Deep Literature Analysis & Technical Insights
                 </h4>
-                <div className="text-xs text-slate-300 leading-relaxed whitespace-pre-wrap">
-                  {trimmed.replace(/^#+.*?\n/, '').trim()}
+                <div className="text-xs text-slate-300 leading-relaxed whitespace-pre-line">
+                  {bodyText}
                 </div>
               </div>
             );
@@ -130,8 +142,8 @@ export default function ResearchDocumentRenderer({ content }) {
 
           // General Section / Citations
           return (
-            <div key={idx} className="text-xs text-slate-300 leading-relaxed whitespace-pre-wrap pt-1">
-              {trimmed}
+            <div key={idx} className="text-xs text-slate-300 leading-relaxed whitespace-pre-line pt-1">
+              {cleanText(trimmed)}
             </div>
           );
         })}

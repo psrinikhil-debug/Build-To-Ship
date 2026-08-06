@@ -1,5 +1,18 @@
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 
+/**
+ * Normalizes raw PDF linebreaks into clean, continuous prose paragraphs
+ */
+const cleanPdfText = (text) => {
+  if (!text) return '';
+  return text
+    .replace(/(\w+)-\s*\n\s*(\w+)/g, '$1$2')
+    .replace(/([^\n])\n([^\n])/g, '$1 $2')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+};
+
 const getGeminiClient = () => {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || apiKey === 'your_gemini_api_key_here') {
@@ -15,7 +28,8 @@ const getWorkingModel = () => {
 /**
  * Generates a structured, publication-grade academic research document summary
  */
-const summarizeText = async (filename, textContent) => {
+const summarizeText = async (filename, rawTextContent) => {
+  const textContent = cleanPdfText(rawTextContent);
   const genAI = getGeminiClient();
 
   if (!genAI) {
@@ -56,9 +70,9 @@ Respond STRICTLY in JSON format with the following schema:
       if (jsonMatch) {
         const parsed = JSON.parse(jsonMatch[0]);
         return {
-          executiveSummary: parsed.executiveSummary || 'Executive academic overview generated.',
-          bullets: Array.isArray(parsed.bullets) ? parsed.bullets : [],
-          methodology: parsed.methodology || 'Methodology extraction complete.',
+          executiveSummary: cleanPdfText(parsed.executiveSummary || 'Executive academic overview generated.'),
+          bullets: Array.isArray(parsed.bullets) ? parsed.bullets.map(b => cleanPdfText(b)) : [],
+          methodology: cleanPdfText(parsed.methodology || 'Methodology extraction complete.'),
         };
       }
     } catch (err) {
@@ -73,8 +87,13 @@ Respond STRICTLY in JSON format with the following schema:
 /**
  * Answer Q&A query with a detailed, publication-grade Research Document Format
  */
-const answerQuestion = async (query, documents) => {
+const answerQuestion = async (query, rawDocuments) => {
   const genAI = getGeminiClient();
+
+  const documents = rawDocuments.map(d => ({
+    ...d,
+    content: cleanPdfText(d.content),
+  }));
 
   const combinedContext = documents
     .map((doc, idx) => `=== RESEARCH DOCUMENT [${idx + 1}]: ${doc.originalName} ===\n${doc.content.substring(0, 15000)}`)
@@ -151,39 +170,34 @@ ${combinedContext}
 const generateLocalResearchReport = (query, documents, errorNotice = null) => {
   const primaryDoc = documents[0];
   const docName = primaryDoc ? primaryDoc.originalName : 'Uploaded Document';
-  const text = primaryDoc ? primaryDoc.content : '';
+  const text = primaryDoc ? cleanPdfText(primaryDoc.content) : '';
 
-  // Extract paragraphs
   const paragraphs = text
     .split(/\n\s*\n/)
-    .map(p => p.trim())
+    .map(p => cleanPdfText(p))
     .filter(p => p.length > 40);
 
-  // Extract abstract / introduction (first 3 paragraphs)
   const abstractText = paragraphs.slice(0, 3).join('\n\n') || text.substring(0, 800);
 
-  // Extract lines containing numbers/percentages/evidence
   const evidenceLines = text
-    .split('\n')
-    .map(l => l.trim())
-    .filter(l => /(\d+%|\d+\.\d+|\b(figure|table|result|dataset|data|sample|species|order|family|percent|rate|p <)\b)/i.test(l) && l.length > 30)
+    .split(/[\.\n]/)
+    .map(l => cleanPdfText(l))
+    .filter(l => /(\d+%|\d+\.\d+|\b(figure|table|result|dataset|data|sample|species|order|family|percent|rate|p <|β =)\b)/i.test(l) && l.length > 25)
     .slice(0, 6);
 
-  // Extract methodology lines
   const methodLines = text
-    .split('\n')
-    .map(l => l.trim())
-    .filter(l => /(\b(method|methodology|approach|analysis|model|experiment|study|design|procedure|classification|taxonomy)\b)/i.test(l) && l.length > 30)
+    .split(/[\.\n]/)
+    .map(l => cleanPdfText(l))
+    .filter(l => /(\b(method|methodology|approach|analysis|model|experiment|study|design|procedure|questionnaire|pls-sem)\b)/i.test(l) && l.length > 25)
     .slice(0, 4);
 
-  // Extract core content paragraphs matching query keywords
   const queryWords = query.toLowerCase().split(' ').filter(w => w.length > 3);
   const relevantParagraphs = paragraphs.filter(p => 
     queryWords.some(w => p.toLowerCase().includes(w))
   );
   const analysisText = relevantParagraphs.length > 0
     ? relevantParagraphs.slice(0, 4).join('\n\n')
-    : paragraphs.slice(2, 6).join('\n\n');
+    : paragraphs.slice(1, 5).join('\n\n');
 
   let report = `# 📄 Research Synthesis Document: ${docName}\n\n`;
 
@@ -203,7 +217,7 @@ const generateLocalResearchReport = (query, documents, errorNotice = null) => {
   report += `### 3. 📊 Quantitative Data Points, Empirical Evidence & Key Results\n`;
   if (evidenceLines.length > 0) {
     evidenceLines.forEach(line => {
-      report += `- **Key Finding**: ${line}\n`;
+      report += `- **Key Empirical Result**: ${line}\n`;
     });
   } else {
     report += `- Extracted text metrics across ${paragraphs.length} core sections of ${docName}.\n`;
@@ -229,16 +243,17 @@ const generateLocalResearchReport = (query, documents, errorNotice = null) => {
 /**
  * Local Fallback Summary
  */
-const generateLocalResearchDocumentSummary = (filename, textContent, errorNotice = null) => {
+const generateLocalResearchDocumentSummary = (filename, rawTextContent, errorNotice = null) => {
+  const textContent = cleanPdfText(rawTextContent);
   const paragraphs = textContent
     .split(/\n\s*\n/)
-    .map(p => p.trim())
+    .map(p => cleanPdfText(p))
     .filter(p => p.length > 40);
 
   const evidence = textContent
-    .split('\n')
-    .map(l => l.trim())
-    .filter(l => /(\d+%|\d+\.\d+|\b(result|dataset|data|sample|species|order|percent|find)\b)/i.test(l) && l.length > 30)
+    .split(/[\.\n]/)
+    .map(l => cleanPdfText(l))
+    .filter(l => /(\d+%|\d+\.\d+|\b(result|dataset|data|sample|species|order|percent|find|β =|p <)\b)/i.test(l) && l.length > 25)
     .slice(0, 4);
 
   return {
