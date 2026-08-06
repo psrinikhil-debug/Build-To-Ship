@@ -1,13 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, Bot, User, Sparkles, Bookmark, Loader2, BookOpen, AlertCircle } from 'lucide-react';
-import TargetedAnswerRenderer from './TargetedAnswerRenderer';
-import ResearchDocumentRenderer from './ResearchDocumentRenderer';
+import { Send, Bot, User, Sparkles, Bookmark, Loader2, BookOpen, AlertCircle, RefreshCw, Globe } from 'lucide-react';
+import MarkdownUIRenderer from './MarkdownUIRenderer';
+import { searchWeb } from '../services/webSearchService';
 
 export default function ChatBox({ projectId, documentsCount, onAsk, onSaveInsight }) {
   const [messages, setMessages] = useState([
     {
       sender: 'ai',
-      text: 'Hello! Ask me any research question across your uploaded documents. I will answer strictly based on your project files and cite references.',
+      text: 'Hello! Ask me any research question. I will search the web in real-time and synthesize a comprehensive, adaptive response for you.',
       sources: [],
     },
   ]);
@@ -23,38 +23,17 @@ export default function ChatBox({ projectId, documentsCount, onAsk, onSaveInsigh
     scrollToBottom();
   }, [messages, loading]);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!query.trim() || loading) return;
-
-    if (documentsCount === 0) {
-      setMessages((prev) => [
-        ...prev,
-        { sender: 'user', text: query },
-        {
-          sender: 'ai',
-          text: '⚠️ Please upload at least one research document (.pdf or .txt) in the left panel before submitting Q&A queries.',
-          isError: true,
-        },
-      ]);
-      setQuery('');
-      return;
-    }
-
-    const userQuery = query.trim();
-    setQuery('');
-    setMessages((prev) => [...prev, { sender: 'user', text: userQuery }]);
+  const executeSearch = async (searchQuery) => {
     setLoading(true);
-
     try {
-      const response = await onAsk(projectId, userQuery);
+      const markdownResult = await searchWeb(searchQuery);
       setMessages((prev) => [
         ...prev,
         {
           sender: 'ai',
-          text: response.aiResponse,
-          sources: response.sources || [],
-          insightId: response.insightId,
+          text: markdownResult || "No results found. Please try a different query.",
+          sources: [],
+          insightId: null,
           saved: false,
         },
       ]);
@@ -63,13 +42,25 @@ export default function ChatBox({ projectId, documentsCount, onAsk, onSaveInsigh
         ...prev,
         {
           sender: 'ai',
-          text: `⚠️ Error retrieving AI answer: ${err.response?.data?.error || err.message}`,
+          text: `⚠️ ${err.message || 'Failed to retrieve web search results.'}`,
           isError: true,
+          failedQuery: searchQuery,
         },
       ]);
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!query.trim() || loading) return;
+
+    const userQuery = query.trim();
+    setQuery('');
+    setMessages((prev) => [...prev, { sender: 'user', text: userQuery }]);
+    
+    await executeSearch(userQuery);
   };
 
   const handleSave = async (msgIndex, msg) => {
@@ -89,20 +80,6 @@ export default function ChatBox({ projectId, documentsCount, onAsk, onSaveInsigh
     }
   };
 
-  const isStructuredJSON = (text) => {
-    if (!text) return false;
-    try {
-      const match = text.match(/\{[\s\S]*\}/);
-      if (match) {
-        const parsed = JSON.parse(match[0]);
-        return !!(parsed && (parsed.answer || parsed.evidence));
-      }
-    } catch (e) {
-      return false;
-    }
-    return false;
-  };
-
   return (
     <div className="glass-card rounded-2xl flex flex-col h-[620px] overflow-hidden border border-slate-800">
       
@@ -110,17 +87,17 @@ export default function ChatBox({ projectId, documentsCount, onAsk, onSaveInsigh
       <div className="p-4 border-b border-slate-800 bg-slate-900/50 flex items-center justify-between">
         <div className="flex items-center space-x-3">
           <div className="w-8 h-8 rounded-lg bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center">
-            <Bot className="w-5 h-5 text-indigo-400" />
+            <Globe className="w-5 h-5 text-indigo-400" />
           </div>
           <div>
             <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-              Gemini Research Assistant
+              Web Research Assistant
               <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                Context-Grounded
+                Live Web
               </span>
             </h3>
             <p className="text-xs text-slate-400">
-              Answers generated strictly from {documentsCount} uploaded document(s)
+              Answers generated from real-time web search queries.
             </p>
           </div>
         </div>
@@ -150,7 +127,7 @@ export default function ChatBox({ projectId, documentsCount, onAsk, onSaveInsigh
                     </>
                   ) : (
                     <>
-                      <Sparkles className="w-3 h-3 text-indigo-400" /> Gemini AI
+                      <Sparkles className="w-3 h-3 text-indigo-400" /> Web Assistant
                     </>
                   )}
                 </span>
@@ -172,13 +149,18 @@ export default function ChatBox({ projectId, documentsCount, onAsk, onSaveInsigh
               </div>
 
               {msg.sender === 'ai' && !msg.isError ? (
-                isStructuredJSON(msg.text) ? (
-                  <TargetedAnswerRenderer content={msg.text} />
-                ) : (
-                  <ResearchDocumentRenderer content={msg.text} />
-                )
+                <MarkdownUIRenderer content={msg.text} />
               ) : (
-                <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.text}</p>
+                <div className="text-sm leading-relaxed whitespace-pre-wrap">{msg.text}</div>
+              )}
+              
+              {msg.isError && msg.failedQuery && (
+                <button
+                  onClick={() => executeSearch(msg.failedQuery)}
+                  className="mt-4 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-lg border border-slate-700 transition-colors flex items-center gap-2"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" /> Retry Web Search
+                </button>
               )}
 
               {/* Document Sources / Citations */}
@@ -205,7 +187,7 @@ export default function ChatBox({ projectId, documentsCount, onAsk, onSaveInsigh
           <div className="flex justify-start">
             <div className="bg-slate-900/80 border border-slate-800 rounded-2xl rounded-bl-none p-4 flex items-center space-x-3 text-slate-400">
               <Loader2 className="w-4 h-4 text-indigo-400 animate-spin" />
-              <span className="text-sm font-medium">Synthesizing insights from documents...</span>
+              <span className="text-sm font-medium">Searching the web and synthesizing...</span>
             </div>
           </div>
         )}
@@ -219,11 +201,7 @@ export default function ChatBox({ projectId, documentsCount, onAsk, onSaveInsigh
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder={
-            documentsCount > 0
-              ? 'Ask a question about your uploaded research papers...'
-              : 'Upload a document (.pdf/.txt) to begin research Q&A...'
-          }
+          placeholder="Ask a question to search the web..."
           className="flex-1 bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none transition-colors"
         />
         <button
