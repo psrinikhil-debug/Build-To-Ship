@@ -18,6 +18,7 @@ import {
   BookOpen,
   CheckCircle2,
 } from 'lucide-react';
+import ResearchDocumentRenderer from '../components/ResearchDocumentRenderer';
 
 export default function ProjectDetailPage() {
   const { id: projectId } = useParams();
@@ -345,9 +346,9 @@ export default function ProjectDetailPage() {
               <h4 className="text-xs font-semibold uppercase tracking-wider text-indigo-400 mb-1">
                 Executive Overview
               </h4>
-              <p className="text-sm leading-relaxed bg-slate-900/80 p-3 rounded-xl border border-slate-800">
-                {selectedDocSummary.summary.executiveSummary}
-              </p>
+              <div className="text-sm leading-relaxed bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+                <ResearchDocumentRenderer content={selectedDocSummary.summary.executiveSummary} />
+              </div>
             </div>
 
             <div>
