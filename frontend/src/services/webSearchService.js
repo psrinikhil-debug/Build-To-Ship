@@ -67,7 +67,12 @@ function initializeFeature() {
         'Content-Type': 'application/json',
         // 'Authorization': `Bearer ${API_KEY}` // adjust based on API requirements
       },
-      body: JSON.stringify({ query })
+      // Add the strict grounding system prompt to the payload
+      // (Modify the JSON structure based on your specific API provider's schema)
+      body: JSON.stringify({ 
+        query,
+        systemPrompt: `You are a research summarizer. Use only the provided search results to answer the user's query. Do not use prior knowledge. Do not make assumptions. Do not expand the answer with unrelated information. Do not include generic introductions or conclusions unless they are supported by the API response. If the answer cannot be found in the provided data, respond exactly: "No relevant information was found for this query." Never invent facts, citations, names, dates, or explanations beyond the supplied data. The displayed response must faithfully represent the API output, preserving all factual details precisely.`
+      })
     });
 
     if (!response.ok) {
