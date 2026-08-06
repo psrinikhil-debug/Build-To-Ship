@@ -21,7 +21,10 @@ export default function LoginPage() {
       await login(email, password);
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.error || 'Login failed. Please check your credentials.');
+      console.error('[Login Error]', err);
+      const serverMsg = err.response?.data?.error;
+      const networkMsg = err.message ? `Network/Server Error: ${err.message}` : 'Login failed. Please check backend API server URL.';
+      setError(serverMsg || networkMsg);
     } finally {
       setLoading(false);
     }

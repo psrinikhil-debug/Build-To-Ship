@@ -28,7 +28,10 @@ export default function RegisterPage() {
       await register(name, email, password);
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.error || 'Registration failed. Please try again.');
+      console.error('[Register Error]', err);
+      const serverMsg = err.response?.data?.error;
+      const networkMsg = err.message ? `Network/Server Error: ${err.message}` : 'Registration failed. Please check backend API server URL.';
+      setError(serverMsg || networkMsg);
     } finally {
       setLoading(false);
     }
