@@ -72,10 +72,14 @@ export default function ResearchDocumentRenderer({ content }) {
           const trimmed = sec.trim();
           if (!trimmed) return null;
 
+          const lines = trimmed.split('\n');
+          const headerLine = lines[0].toLowerCase();
+          const isHeader = /^#+/.test(trimmed);
+          
           const bodyText = cleanText(trimmed.replace(/^#+.*?\n/, ''));
 
           // Title Page
-          if (trimmed.includes('1.') || trimmed.toLowerCase().includes('title')) {
+          if (isHeader && (headerLine.includes('1.') || headerLine.includes('title'))) {
             return (
               <div key={idx} className="glass-card rounded-xl p-4 border border-indigo-500/20 bg-gradient-to-r from-slate-900 via-indigo-950/40 to-slate-900">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-400 flex items-center gap-2 mb-2">
@@ -90,7 +94,7 @@ export default function ResearchDocumentRenderer({ content }) {
           }
 
           // Abstract Section
-          if (trimmed.includes('2.') || trimmed.toLowerCase().includes('abstract')) {
+          if (isHeader && (headerLine.includes('2.') || headerLine.includes('abstract'))) {
             return (
               <div key={idx} className="glass-card rounded-xl p-4 border border-purple-500/20 bg-gradient-to-r from-purple-950/40 via-slate-900/60 to-purple-950/20">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-purple-400 flex items-center gap-2 mb-2">
@@ -105,7 +109,7 @@ export default function ResearchDocumentRenderer({ content }) {
           }
 
           // Introduction
-          if (trimmed.includes('3.') || trimmed.toLowerCase().includes('introduction')) {
+          if (isHeader && (headerLine.includes('3.') || headerLine.includes('introduction'))) {
             return (
               <div key={idx} className="glass-card rounded-xl p-4 border border-slate-800 bg-slate-900/60">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2 mb-2">
@@ -120,7 +124,7 @@ export default function ResearchDocumentRenderer({ content }) {
           }
 
           // Methodology Section
-          if (trimmed.includes('4.') || trimmed.toLowerCase().includes('methodology')) {
+          if (isHeader && (headerLine.includes('4.') || headerLine.includes('methodology'))) {
             return (
               <div key={idx} className="glass-card rounded-xl p-4 border border-sky-500/20 bg-slate-900/60">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-sky-400 flex items-center gap-2 mb-2">
@@ -135,8 +139,8 @@ export default function ResearchDocumentRenderer({ content }) {
           }
 
           // Results Section
-          if (trimmed.includes('5.') || trimmed.toLowerCase().includes('results')) {
-            const lines = bodyText.split('\n').filter(l => l.trim().length > 0);
+          if (isHeader && (headerLine.includes('5.') || headerLine.includes('results'))) {
+            const resultLines = bodyText.split('\n').filter(l => l.trim().length > 0);
             return (
               <div key={idx} className="glass-card rounded-xl p-4 border border-emerald-500/20 bg-slate-900/60">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-2 mb-3">
@@ -144,7 +148,7 @@ export default function ResearchDocumentRenderer({ content }) {
                   Results
                 </h4>
                 <div className="space-y-2">
-                  {lines.map((line, lIdx) => (
+                  {resultLines.map((line, lIdx) => (
                     <div key={lIdx} className="flex items-start space-x-2 text-xs bg-slate-950/60 p-2.5 rounded-lg border border-slate-800 text-slate-200">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-1.5 flex-shrink-0" />
                       <span className="leading-relaxed">{line.replace(/^[-*]\s*/, '').trim()}</span>
@@ -156,7 +160,7 @@ export default function ResearchDocumentRenderer({ content }) {
           }
 
           // Discussion Section
-          if (trimmed.includes('6.') || trimmed.toLowerCase().includes('discussion')) {
+          if (isHeader && (headerLine.includes('6.') || headerLine.includes('discussion'))) {
             return (
               <div key={idx} className="glass-card rounded-xl p-4 border border-orange-500/20 bg-slate-900/60">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-orange-400 flex items-center gap-2 mb-2">
@@ -171,7 +175,7 @@ export default function ResearchDocumentRenderer({ content }) {
           }
 
           // References Section
-          if (trimmed.includes('7.') || trimmed.toLowerCase().includes('reference')) {
+          if (isHeader && (headerLine.includes('7.') || headerLine.includes('reference'))) {
             return (
               <div key={idx} className="glass-card rounded-xl p-4 border border-slate-800 bg-slate-900/40">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2 mb-2">

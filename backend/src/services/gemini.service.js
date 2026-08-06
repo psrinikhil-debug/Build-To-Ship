@@ -290,6 +290,7 @@ const generateLocalResearchReport = (query, documents, errorNotice = null) => {
   const primaryDoc = documents[0];
   const docName = primaryDoc ? primaryDoc.originalName : 'Uploaded Document';
   const text = primaryDoc ? cleanAcademicPdfText(primaryDoc.content) : '';
+  const authors = extractAuthors(text.substring(0, 1500));
 
   const paragraphs = text
     .split(/\n\s*\n/)
